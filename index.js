@@ -4,6 +4,8 @@ const Store = require('electron-store');
 
 const store = new Store();
 let mainWindow;
+// native helper to get browser URL for active window
+const getBrowserUrlForActiveWindow = require(path.join(__dirname, 'native', 'getBrowserUrlForActiveWindow'));
 
 function createWindow() {
     mainWindow = new BrowserWindow({
@@ -19,19 +21,19 @@ function createWindow() {
     mainWindow.loadFile(path.join(__dirname, 'index.html'));
 }
 
-    // Start app and create window. Also start the live watcher and the extractor script when ready.
-    app.whenReady().then(() => {
-        createWindow();
-        setupLiveJsonWatcher();
+// Start app and create window. Also start the live watcher and the extractor script when ready.
+app.whenReady().then(() => {
+    createWindow();
+    setupLiveJsonWatcher();
 
-        // require and start the URL extractor script so its setInterval runs in the main process
-        try {
-            require(path.join(__dirname, 'exctract_url.js'));
-            console.log('exctract_url started');
-        } catch (err) {
-            console.warn('Failed to start exctract_url:', err);
-        }
-    });
+    // require and start the URL extractor script so its setInterval runs in the main process
+    try {
+        require(path.join(__dirname, 'exctract_url.js'));
+        console.log('exctract_url started');
+    } catch (err) {
+        console.warn('Failed to start exctract_url:', err);
+    }
+});
 
 // --- Live data watcher ---
 // Watches store data and sends updates to renderer via 'live-data' IPC channel
@@ -41,7 +43,7 @@ function setupLiveJsonWatcher(pollInterval = 2000) {
     async function checkAndSend() {
         const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
         const key = `data.${today}`;
-        
+
         try {
             const currentData = store.get(key, []);
             if (JSON.stringify(currentData) !== JSON.stringify(lastData)) {
@@ -81,6 +83,18 @@ app.on('activate', () => {
 ipcMain.handle('ping', () => {
     return 'pong from main process';
 });
+
+// Return the active browser URL (runs native exe silently).
+// Usage from renderer or other main code: ipcRenderer.invoke('get-active-browser-url', { exePath, timeoutMs })
+// ipcMain.handle('get-active-browser-url', async (event, { exePath, timeoutMs } = {}) => {
+// try {
+//     const url = await getBrowserUrlForActiveWindow(exePath, timeoutMs);
+//     return url || null;
+// } catch (err) {
+//     console.warn('get-active-browser-url handler error', err);
+//     return null;
+// }
+// });
 
 // provide handlers for store operations
 ipcMain.handle('get-live-data', async () => {

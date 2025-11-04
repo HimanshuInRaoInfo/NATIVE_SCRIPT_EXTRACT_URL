@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Store operations
   storeSetData: (key, data) => ipcRenderer.invoke('store-set-data', { key, data }),
   storeGetData: (key) => ipcRenderer.invoke('store-get-data', key),
+  // Get active browser URL by running native exe (main process will invoke it)
+  getActiveBrowserUrl: (opts) => ipcRenderer.invoke('get-active-browser-url', opts),
   // Open an external URL in the default browser (main process will handle)
   openExternal: (url) => ipcRenderer.invoke('open-external', url)
 });
